@@ -1,10 +1,43 @@
 import 'package:flutter/material.dart';
 import '../models/news_model.dart';
+import 'calculators_screen.dart';
+import 'savings_goals_screen.dart';
+import 'analytics_screen.dart';
+import 'transaction_form_screen.dart';
 
 class NewsDetailScreen extends StatelessWidget {
   final NewsArticle article;
 
   const NewsDetailScreen({super.key, required this.article});
+
+  void _openInteractiveTool(BuildContext context) {
+    if (article.id == '1') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AnalyticsScreen()));
+    } else if (article.id == '2' || article.id == '4') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SavingsGoalsScreen()));
+    } else if (article.id == '3' || article.id == '6') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const CalculatorsScreen()));
+    } else {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const TransactionFormScreen()));
+    }
+  }
+
+  String _getInteractiveToolButtonLabel() {
+    switch (article.id) {
+      case '1':
+        return '📊 Buka Evaluasi 50/30/20 di Analisis';
+      case '2':
+        return '🎯 Buat Target Investasi di Tabungan';
+      case '3':
+        return '🏠 Buka Simulasi Hitung KPR';
+      case '4':
+        return '📅 Coba Tantangan Menabung 52 Minggu';
+      case '6':
+        return '🧮 Hitung Estimasi Pajak PPh 21';
+      default:
+        return '➕ Mulai Catat Pengeluaran Sekarang';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +54,7 @@ class NewsDetailScreen extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 260,
+            expandedHeight: 240,
             pinned: true,
             backgroundColor: const Color(0xFF7C5FC9),
             leading: IconButton(
@@ -35,20 +68,6 @@ class NewsDetailScreen extends StatelessWidget {
               ),
               onPressed: () => Navigator.pop(context),
             ),
-            actions: [
-              IconButton(
-                icon: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.black38,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.share_outlined, color: Colors.white, size: 20),
-                ),
-                onPressed: () {},
-              ),
-              const SizedBox(width: 8),
-            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 fit: StackFit.expand,
@@ -98,7 +117,7 @@ class NewsDetailScreen extends StatelessWidget {
                     Text(
                       article.title,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         height: 1.3,
                       ),
@@ -131,7 +150,7 @@ class NewsDetailScreen extends StatelessWidget {
                     Text(
                       article.summary,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontStyle: FontStyle.italic,
                         color: Color(0xFF424242),
                         height: 1.5,
@@ -140,26 +159,41 @@ class NewsDetailScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     ..._buildContent(article.content),
                     const SizedBox(height: 24),
+                    // Interactive Action Button
                     Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEDE7F6),
-                        borderRadius: BorderRadius.circular(12),
-                        border: const Border(left: BorderSide(color: Color(0xFF7C5FC9), width: 4)),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFD8C9E8)),
                       ),
-                      child: const Row(
+                      child: Column(
                         children: [
-                          Icon(Icons.tips_and_updates, color: Color(0xFF7C5FC9)),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Gunakan Smart Money untuk mengelola keuanganmu lebih baik!',
-                              style: TextStyle(color: Color(0xFF7C5FC9), fontSize: 13),
+                          const Row(
+                            children: [
+                              Icon(Icons.tips_and_updates, color: Color(0xFF7C5FC9)),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Praktekkan langsung di Smart Money!',
+                                  style: TextStyle(color: Color(0xFF7C5FC9), fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () => _openInteractiveTool(context),
+                              child: Text(_getInteractiveToolButtonLabel()),
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 30),
                   ],
                 ),
               ),

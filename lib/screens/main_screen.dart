@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
-import 'mycontact_screen.dart';
+import 'transactions_list_screen.dart';
+import 'analytics_screen.dart';
+import 'smart_hub_screen.dart';
 import 'profile_screen.dart';
-import 'about_screen.dart';
+import 'transaction_form_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -16,9 +18,10 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _screens = const [
     HomeScreen(),
-    MyContactScreen(),
+    TransactionsListScreen(),
+    AnalyticsScreen(),
+    SmartHubScreen(),
     ProfileScreen(),
-    AboutScreen(),
   ];
 
   final List<NavigationDestination> _destinations = const [
@@ -28,19 +31,24 @@ class _MainScreenState extends State<MainScreen> {
       label: 'Home',
     ),
     NavigationDestination(
-      icon: Icon(Icons.contacts_outlined),
-      selectedIcon: Icon(Icons.contacts),
-      label: 'My Contact',
+      icon: Icon(Icons.receipt_long_outlined),
+      selectedIcon: Icon(Icons.receipt_long),
+      label: 'Transaksi',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.pie_chart_outline),
+      selectedIcon: Icon(Icons.pie_chart),
+      label: 'Analisis',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.auto_awesome_outlined),
+      selectedIcon: Icon(Icons.auto_awesome),
+      label: 'Fitur Cerdas',
     ),
     NavigationDestination(
       icon: Icon(Icons.person_outline),
       selectedIcon: Icon(Icons.person),
-      label: 'Profile',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.info_outline),
-      selectedIcon: Icon(Icons.info),
-      label: 'About',
+      label: 'Profil',
     ),
   ];
 
@@ -51,6 +59,19 @@ class _MainScreenState extends State<MainScreen> {
         index: _currentIndex,
         children: _screens,
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+          );
+        },
+        backgroundColor: const Color(0xFF7C5FC9),
+        elevation: 4,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {

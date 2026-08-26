@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_provider.dart';
+import '../utils/csv_helper.dart';
+import 'about_screen.dart';
+import 'spending_map_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -21,12 +26,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isEditing = false;
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isPinEnabled = false;
 
   static const String _keyName = 'profile_name';
   static const String _keyAddress = 'profile_address';
   static const String _keyEmail = 'profile_email';
   static const String _keyPhone = 'profile_phone';
   static const String _keyPhoto = 'profile_photo';
+  static const String _keyPinEnabled = 'pin_lock_enabled';
 
   @override
   void initState() {
@@ -50,11 +57,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _nameCtrl.text = prefs.getString(_keyName) ?? '';
-      _addressCtrl.text = prefs.getString(_keyAddress) ?? '';
-      _emailCtrl.text = prefs.getString(_keyEmail) ?? '';
-      _phoneCtrl.text = prefs.getString(_keyPhone) ?? '';
+      _nameCtrl.text = prefs.getString(_keyName) ?? 'Agus Risky';
+      _addressCtrl.text = prefs.getString(_keyAddress) ?? 'Tabanan, Bali';
+      _emailCtrl.text = prefs.getString(_keyEmail) ?? 'agusrisky@smartmoney.id';
+      _phoneCtrl.text = prefs.getString(_keyPhone) ?? '081234567890';
       _photoPath = prefs.getString(_keyPhoto);
+      _isPinEnabled = prefs.getBool(_keyPinEnabled) ?? false;
       _isLoading = false;
     });
   }
@@ -86,27 +94,82 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _requestCameraPermission() async {
-    final status = await Permission.camera.request();
-    if (!status.isGranted) {
+  Future<void> _togglePinLock(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyPinEnabled, value);
+    setState(() => _isPinEnabled = value);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(value ? 'Kunci PIN aplikasi diaktifkan' : 'Kunci PIN dinonaktifkan'),
+          backgroundColor: const Color(0xFF7C5FC9),
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportDataCsv() async {
+    final provider = Provider.of<FinanceProvider>(context, listen: false);
+    final transactions = provider.allTransactions;
+
+    if (transactions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Belum ada transaksi untuk diekspor')),
+      );
+      return;
+    }
+
+    try {
+      final csvString = CsvHelper.generateTransactionsCsv(transactions);
+      final file = await CsvHelper.saveCsvFile(csvString);
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Izin kamera ditolak. Silakan aktifkan di pengaturan.'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.green),
+                SizedBox(width: 8),
+                Text('Ekspor Berhasil'),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Laporan ${transactions.length} transaksi berhasil disimpan ke file CSV:'),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(8)),
+                  child: Text(file.path, style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
+                ),
+              ],
+            ),
+            actions: [
+              ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            ],
           ),
         );
       }
-      return;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengekspor data: $e'), backgroundColor: Colors.red),
+        );
+      }
     }
   }
 
   Future<void> _pickImage(ImageSource source) async {
     if (source == ImageSource.camera) {
-      await _requestCameraPermission();
+      final status = await Permission.camera.request();
+      if (!status.isGranted) return;
     }
-    
+
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: source, imageQuality: 80);
@@ -116,24 +179,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await prefs.setString(_keyPhoto, picked.path);
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal membuka kamera: ${e.toString()}'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      debugPrint('Error picking image: $e');
     }
   }
 
   void _showImageOptions() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => Container(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -142,24 +195,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             const Text('Ubah Foto Profil', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
-            if (!Platform.isMacOS)
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFEDE7F6),
-                  child: Icon(Icons.camera_alt, color: Color(0xFF7C5FC9)),
-                ),
-                title: const Text('Kamera'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
             ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFEDE7F6),
-                child: Icon(Icons.camera_alt, color: Color(0xFF7C5FC9)),
-              ),
-              title: const Text('Galeri'),
+              leading: const CircleAvatar(backgroundColor: Color(0xFFEDE7F6), child: Icon(Icons.camera_alt, color: Color(0xFF7C5FC9))),
+              title: const Text('Ambil Foto Kamera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const CircleAvatar(backgroundColor: Color(0xFFEDE7F6), child: Icon(Icons.photo_library, color: Color(0xFF7C5FC9))),
+              title: const Text('Pilih dari Galeri'),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.gallery);
@@ -177,9 +223,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFF7C5FC9))));
     }
 
+    final provider = Provider.of<FinanceProvider>(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile Saya'),
+        title: const Text('Profil & Pengaturan'),
         actions: [
           if (!_isEditing)
             IconButton(
@@ -207,7 +255,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             _buildProfileHeader(),
             const SizedBox(height: 16),
-            if (_isEditing) _buildEditForm() else _buildProfileInfo(),
+            if (_isEditing)
+              _buildEditForm()
+            else ...[
+              _buildStatsOverview(provider),
+              const SizedBox(height: 16),
+              _buildSettingsList(context),
+            ],
+            const SizedBox(height: 30),
           ],
         ),
       ),
@@ -224,7 +279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           colors: [Color(0xFF5D4FE8), Color(0xFF1A1A1A)],
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 30, 20, 30),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
       child: Column(
         children: [
           GestureDetector(
@@ -232,8 +287,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Stack(
               children: [
                 Container(
-                  width: 110,
-                  height: 110,
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white24,
@@ -243,7 +298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         : null,
                   ),
                   child: _photoPath == null || !File(_photoPath!).existsSync()
-                      ? const Icon(Icons.person, size: 60, color: Colors.white70)
+                      ? const Icon(Icons.person, size: 54, color: Colors.white70)
                       : null,
                 ),
                 Positioned(
@@ -256,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0xFF7C5FC9), width: 2),
                     ),
-                    child: const Icon(Icons.camera_alt, color: Color(0xFF7C5FC9), size: 18),
+                    child: const Icon(Icons.camera_alt, color: Color(0xFF7C5FC9), size: 16),
                   ),
                 ),
               ],
@@ -265,133 +320,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 12),
           Text(
             _nameCtrl.text.isEmpty ? 'Nama Belum Diisi' : _nameCtrl.text,
-            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
             _emailCtrl.text.isEmpty ? 'email@example.com' : _emailCtrl.text,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'Smart Money Member',
-              style: TextStyle(color: Colors.white, fontSize: 12),
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildProfileInfo() {
-    final bool isEmpty = _nameCtrl.text.isEmpty && _emailCtrl.text.isEmpty;
-    if (isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          children: [
-            const Icon(Icons.edit_note, size: 64, color: Colors.grey),
-            const SizedBox(height: 12),
-            const Text('Profil belum diisi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text('Tap tombol Edit untuk mengisi profil Anda', style: TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () => setState(() => _isEditing = true),
-              icon: const Icon(Icons.edit),
-              label: const Text('Lengkapi Profil'),
-            ),
-          ],
-        ),
-      );
-    }
-
+  Widget _buildStatsOverview(FinanceProvider provider) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      child: Column(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
         children: [
-          _buildInfoCard([
-            _buildInfoRow(Icons.person, 'Nama', _nameCtrl.text),
-            _buildInfoRow(Icons.phone, 'Telepon', _phoneCtrl.text),
-          ]),
-          const SizedBox(height: 12),
-          _buildInfoCard([
-            _buildInfoRow(Icons.email, 'Email', _emailCtrl.text),
-            _buildInfoRow(Icons.location_on, 'Alamat', _addressCtrl.text),
-          ]),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEDE7F6),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFD8C9E8)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.cloud_done, color: Color(0xFF7C5FC9)),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Profil Tersimpan', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7C5FC9))),
-                      Text('Data disimpan di local storage', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _isEditing = true),
-                  child: const Text('Edit'),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _buildMiniStat('${provider.wallets.length}', 'Dompet Aktif', Icons.wallet, const Color(0xFF7C5FC9))),
+          const SizedBox(width: 10),
+          Expanded(child: _buildMiniStat('${provider.allTransactions.length}', 'Transaksi', Icons.receipt, const Color(0xFF00897B))),
+          const SizedBox(width: 10),
+          Expanded(child: _buildMiniStat('${provider.savingsGoals.length}', 'Target Nabung', Icons.savings, const Color(0xFFFB8C00))),
         ],
       ),
     );
   }
 
-  Widget _buildInfoCard(List<Widget> children) {
+  Widget _buildMiniStat(String value, String label, IconData icon, Color color) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 6, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2)),
         ],
       ),
-      child: Column(children: children),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: color)),
+          Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+        ],
+      ),
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+  Widget _buildSettingsList(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: const Color(0xFF7C5FC9), size: 20),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-              const SizedBox(height: 2),
-              Text(
-                value.isEmpty ? '-' : value,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-            ],
+          const Text('Pengaturan & Ekspor Data', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2)),
+              ],
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFFE8F5E9), child: Icon(Icons.file_download, color: Colors.green)),
+                  title: const Text('Ekspor Laporan Transaksi (CSV)'),
+                  subtitle: const Text('Simpan seluruh riwayat keuangan ke file CSV / Excel', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                  onTap: _exportDataCsv,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const CircleAvatar(backgroundColor: Color(0xFFEDE7F6), child: Icon(Icons.lock, color: Color(0xFF7C5FC9))),
+                  title: const Text('Kunci Keamanan PIN'),
+                  subtitle: const Text('Proteksi data keuangan saat membuka aplikasi', style: TextStyle(fontSize: 11)),
+                  value: _isPinEnabled,
+                  onChanged: _togglePinLock,
+                  activeThumbColor: const Color(0xFF7C5FC9),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFFE3F2FD), child: Icon(Icons.map, color: Colors.blue)),
+                  title: const Text('Peta Pengeluaran & Merchant'),
+                  subtitle: const Text('Buka peta persebaran transaksi belanja', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SpendingMapScreen())),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFFFFF3E0), child: Icon(Icons.info, color: Colors.orange)),
+                  title: const Text('Tentang Aplikasi & Developer'),
+                  subtitle: const Text('Informasi versi 1.0.0 & CPMK pemrograman mobile', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -411,18 +439,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 6, offset: const Offset(0, 2)),
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2)),
                 ],
               ),
               child: Column(
                 children: [
-                  _buildField(_nameCtrl, 'Nama Lengkap', Icons.person, required: true),
+                  TextFormField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Nama Lengkap', prefixIcon: Icon(Icons.person, color: Color(0xFF7C5FC9))),
+                    validator: (v) => (v?.isEmpty ?? true) ? 'Nama tidak boleh kosong' : null,
+                  ),
                   const SizedBox(height: 12),
-                  _buildField(_phoneCtrl, 'Nomor Telepon', Icons.phone, type: TextInputType.phone, required: true),
+                  TextFormField(
+                    controller: _phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Nomor Telepon', prefixIcon: Icon(Icons.phone, color: Color(0xFF7C5FC9))),
+                  ),
                   const SizedBox(height: 12),
-                  _buildField(_emailCtrl, 'Email', Icons.email, type: TextInputType.emailAddress, required: true),
+                  TextFormField(
+                    controller: _emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email, color: Color(0xFF7C5FC9))),
+                  ),
                   const SizedBox(height: 12),
-                  _buildField(_addressCtrl, 'Alamat', Icons.location_on, maxLines: 3),
+                  TextFormField(
+                    controller: _addressCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'Alamat', prefixIcon: Icon(Icons.location_on, color: Color(0xFF7C5FC9))),
+                  ),
                 ],
               ),
             ),
@@ -431,36 +475,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: _isSaving ? null : _saveProfile,
-                icon: _isSaving
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : const Icon(Icons.save),
-                label: Text(_isSaving ? 'Menyimpan...' : 'Simpan Profil'),
+                icon: const Icon(Icons.save),
+                label: const Text('Simpan Profil'),
                 style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildField(
-    TextEditingController controller,
-    String label,
-    IconData icon, {
-    TextInputType? type,
-    int maxLines = 1,
-    bool required = false,
-  }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: type,
-      maxLines: maxLines,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: const Color(0xFF7C5FC9)),
-      ),
-      validator: required ? (v) => (v?.isEmpty ?? true) ? '$label tidak boleh kosong' : null : null,
     );
   }
 }

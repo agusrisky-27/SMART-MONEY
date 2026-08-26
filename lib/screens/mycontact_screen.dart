@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../database/database_helper.dart';
 import '../models/contact_model.dart';
+import '../providers/finance_provider.dart';
 import 'contact_form_screen.dart';
 
 class MyContactScreen extends StatefulWidget {
@@ -70,6 +72,8 @@ class _MyContactScreenState extends State<MyContactScreen> {
       await DatabaseHelper.instance.deleteContact(contact.id!);
       _loadContacts();
       if (mounted) {
+        // ignore: use_build_context_synchronously
+        Provider.of<FinanceProvider>(context, listen: false).refreshContacts();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${contact.name} telah dihapus'),
@@ -86,7 +90,12 @@ class _MyContactScreenState extends State<MyContactScreen> {
       context,
       MaterialPageRoute(builder: (_) => ContactFormScreen(contact: contact)),
     );
-    if (result == true) _loadContacts();
+    if (result == true) {
+      _loadContacts();
+      if (mounted) {
+        Provider.of<FinanceProvider>(context, listen: false).refreshContacts();
+      }
+    }
   }
 
   @override
@@ -199,7 +208,7 @@ class _MyContactScreenState extends State<MyContactScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 6, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2)),
         ],
       ),
       child: ListTile(

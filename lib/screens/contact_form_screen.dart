@@ -263,9 +263,9 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
                     : null,
               ),
               child: _photoPath == null
-                  ? Column(
+                  ? const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         Icon(Icons.person, size: 44, color: Color(0xFF7C5FC9)),
                         Text('Tambah\nFoto', textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 10, color: Color(0xFF7C5FC9))),

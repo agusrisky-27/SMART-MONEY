@@ -12,13 +12,12 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen> {
   final MapController _mapController = MapController();
 
-  // Koordinat lokasi rumah — sesuaikan dengan lokasi Anda
-static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
+  static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tentang Aplikasi')),
+      appBar: AppBar(title: const Text('Tentang Smart Money')),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -53,7 +52,7 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 20, spreadRadius: 2),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 20, spreadRadius: 2),
               ],
             ),
             child: const Icon(Icons.account_balance_wallet, size: 60, color: Color(0xFF7C5FC9)),
@@ -65,7 +64,7 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
           ),
           const SizedBox(height: 6),
           const Text(
-            'Aplikasi Pengelolaan Keuangan Cerdas',
+            'Aplikasi Pengelolaan Keuangan Pribadi Cerdas',
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
           const SizedBox(height: 12),
@@ -75,7 +74,7 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
               color: Colors.white24,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Text('Versi 1.0.0', style: TextStyle(color: Colors.white, fontSize: 13)),
+            child: const Text('Versi 2.0.0 (Smart Edition)', style: TextStyle(color: Colors.white, fontSize: 13)),
           ),
         ],
       ),
@@ -92,29 +91,31 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8, offset: const Offset(0, 2)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8, offset: const Offset(0, 2)),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Tentang Aplikasi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Tentang Smart Money', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             const Text(
-              'Smart Money adalah aplikasi manajemen keuangan pribadi yang dirancang untuk membantu Anda '
-              'mengelola keuangan dengan lebih cerdas dan efisien. Dilengkapi dengan berbagai fitur canggih '
-              'untuk memantau pengeluaran, mengelola kontak keuangan, dan mendapatkan informasi berita '
-              'keuangan terkini.',
+              'Smart Money adalah platform all-in-one pengelolaan finansial pribadi. '
+              'Mendukung pencatatan transaksi multi-dompet, analisis grafik keuangan dengan fl_chart, '
+              'evaluasi pola hidup 50/30/20, pelacak utang-piutang terintegrasi buku kontak, '
+              'target tabungan 52 minggu, dan simulasi kalkulator kredit/pajak.',
               style: TextStyle(fontSize: 14, color: Color(0xFF424242), height: 1.6),
             ),
             const SizedBox(height: 16),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                _buildStatChip('Flutter', Icons.phone_android, Colors.blue),
-                const SizedBox(width: 8),
-                _buildStatChip('SQLite', Icons.storage, Colors.orange),
-                const SizedBox(width: 8),
-                _buildStatChip('Dart', Icons.code, Colors.teal),
+                _buildStatChip('Flutter 3.41', Icons.phone_android, Colors.blue),
+                _buildStatChip('SQLite v2', Icons.storage, Colors.orange),
+                _buildStatChip('Provider State', Icons.sync, Colors.purple),
+                _buildStatChip('fl_chart', Icons.pie_chart, Colors.teal),
+                _buildStatChip('OpenStreetMap', Icons.map, Colors.green),
               ],
             ),
           ],
@@ -127,9 +128,9 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -144,10 +145,14 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
 
   Widget _buildFeatures() {
     final features = [
-      ('🏠 Home', 'Berita & tips keuangan terkini'),
-      ('👥 My Contact', 'Manajemen kontak dengan SQLite'),
-      ('👤 Profile', 'Profil pengguna & foto via kamera'),
-      ('ℹ️ About', 'Info aplikasi & peta lokasi'),
+      ('💵 Multi-Dompet', 'Kelola tunai, rekening bank, & e-wallet'),
+      ('📊 Grafik & Analisis', 'Pie Chart & Bar Chart pengeluaran'),
+      ('🎯 Smart Budgeting', 'Batas anggaran bulanan & alert over-budget'),
+      ('🤝 Utang & Piutang', 'Debt tracker terhubung ke Buku Kontak SQLite'),
+      ('🏆 Target Menabung', 'Financial goal & tantangan 52 minggu'),
+      ('🧮 Kalkulator Finansial', 'Dana darurat, KPR properti, & PPh 21'),
+      ('📍 Peta Pengeluaran', 'Geo-tagging lokasi transaksi belanja'),
+      ('🔒 Keamanan & CSV', 'Kunci PIN & ekspor data transaksi'),
     ];
 
     return Padding(
@@ -159,36 +164,37 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8, offset: const Offset(0, 2)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8, offset: const Offset(0, 2)),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Fitur Aplikasi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Fitur Lengkap Smart Money', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             ...features.map((f) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: const Color(0xFFEDE7F6),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Center(child: Text(f.$1.substring(0, 2), style: const TextStyle(fontSize: 20))),
+                    child: Center(child: Text(f.$1.substring(0, 2), style: const TextStyle(fontSize: 18))),
                   ),
                   const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(f.$1.substring(3), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                      Text(f.$2, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(f.$1.substring(3), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        Text(f.$2, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
                   const Icon(Icons.check_circle, color: Color(0xFF7C5FC9), size: 18),
                 ],
               ),
@@ -207,7 +213,7 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 8, offset: const Offset(0, 2)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8, offset: const Offset(0, 2)),
           ],
         ),
         child: Column(
@@ -219,17 +225,17 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
                 children: [
                   Icon(Icons.location_on, color: Color(0xFF7C5FC9)),
                   SizedBox(width: 8),
-                  Text('Lokasi Pengembang', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Peta Lokasi Pengembang', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
             ClipRRect(
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
               child: SizedBox(
-                height: 250,
+                height: 220,
                 child: FlutterMap(
                   mapController: _mapController,
-                  options: MapOptions(
+                  options: const MapOptions(
                     initialCenter: _homeLocation,
                     initialZoom: 14.0,
                   ),
@@ -238,22 +244,18 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
                       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.example.smart_money',
                     ),
-                    MarkerLayer(
+                    const MarkerLayer(
                       markers: [
                         Marker(
                           point: _homeLocation,
                           width: 60,
                           height: 60,
                           child: Column(
-                            children: const [
-                              Icon(Icons.location_pin, color: Colors.red, size: 40),
+                            children: [
+                              Icon(Icons.location_pin, color: Colors.red, size: 36),
                               Text(
-                                'Rumah',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF7C5FC9),
-                                ),
+                                'Bali',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF7C5FC9)),
                               ),
                             ],
                           ),
@@ -284,14 +286,14 @@ static const LatLng _homeLocation = LatLng(-8.5650, 115.0870); // Tabanan, Bali
           ),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Column(
+        child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Dikembangkan oleh', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          children: [
+            Text('Dikembangkan untuk', style: TextStyle(color: Colors.white70, fontSize: 13)),
             SizedBox(height: 4),
-            Text('Mahasiswa', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            Text('Smart Money App', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
             SizedBox(height: 8),
-            Text('Tugas Pemrograman Mobile', style: TextStyle(color: Colors.white70, fontSize: 13)),
+            Text('Tugas Akhir / Project Pemrograman Mobile', style: TextStyle(color: Colors.white70, fontSize: 13)),
             SizedBox(height: 4),
             Text('CPMK101 • CPMK102 • CPMK103 • CPMK104', style: TextStyle(color: Colors.white60, fontSize: 11)),
             SizedBox(height: 12),
