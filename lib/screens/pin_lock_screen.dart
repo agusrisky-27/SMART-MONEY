@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'main_screen.dart';
 
 class PinLockScreen extends StatefulWidget {
+  /// PIN tersimpan di sini. Tidak ada nilainya berarti kunci tidak aktif.
+  static const String prefKey = 'pin_code';
+
   const PinLockScreen({super.key});
 
   @override
@@ -10,21 +14,30 @@ class PinLockScreen extends StatefulWidget {
 
 class _PinLockScreenState extends State<PinLockScreen> {
   String _pin = '';
+  bool _isWrong = false;
 
-  void _onKeyPress(String digit) {
-    if (_pin.length < 4) {
-      setState(() => _pin += digit);
-      if (_pin.length == 4) {
-        // Any 4-digit PIN for demo or check
-        Future.delayed(const Duration(milliseconds: 200), () {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const MainScreen()),
-            );
-          }
-        });
-      }
+  Future<void> _onKeyPress(String digit) async {
+    if (_pin.length >= 4) return;
+    setState(() {
+      _pin += digit;
+      _isWrong = false;
+    });
+    if (_pin.length < 4) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    await Future.delayed(const Duration(milliseconds: 200)); // titik keempat sempat terlihat
+    if (!mounted) return;
+
+    if (_pin == prefs.getString(PinLockScreen.prefKey)) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MainScreen()),
+      );
+    } else {
+      setState(() {
+        _pin = '';
+        _isWrong = true;
+      });
     }
   }
 
@@ -39,51 +52,53 @@ class _PinLockScreenState extends State<PinLockScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF5D4FE8),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(20),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Icon(Icons.lock_outline, size: 48, color: Colors.white),
                 ),
-                child: const Icon(Icons.lock_outline, size: 48, color: Colors.white),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Smart Money',
-                style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Masukkan 4 Digit PIN Keamanan Anda',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 32),
-              // Dots
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(4, (index) {
-                  final isFilled = index < _pin.length;
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: isFilled ? Colors.white : Colors.white24,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 48),
-              // Numpad
-              _buildNumpad(),
-            ],
+                const SizedBox(height: 20),
+                const Text(
+                  'Smart Money',
+                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _isWrong ? 'PIN salah, coba lagi' : 'Masukkan 4 Digit PIN Keamanan Anda',
+                  style: TextStyle(color: _isWrong ? Colors.amber : Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 32),
+                // Dots
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(4, (index) {
+                    final isFilled = index < _pin.length;
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: isFilled ? Colors.white : Colors.white24,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 48),
+                // Numpad
+                _buildNumpad(),
+              ],
+            ),
           ),
         ),
       ),

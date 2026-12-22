@@ -11,7 +11,7 @@ void main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final prefs = await SharedPreferences.getInstance();
-  final bool isPinEnabled = prefs.getBool('pin_lock_enabled') ?? false;
+  final bool isPinEnabled = prefs.getString(PinLockScreen.prefKey) != null;
 
   runApp(SmartMoneyApp(isPinEnabled: isPinEnabled));
 }

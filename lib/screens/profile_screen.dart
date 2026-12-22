@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_provider.dart';
 import '../utils/csv_helper.dart';
 import 'about_screen.dart';
+import 'pin_lock_screen.dart';
 import 'spending_map_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -33,7 +35,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const String _keyEmail = 'profile_email';
   static const String _keyPhone = 'profile_phone';
   static const String _keyPhoto = 'profile_photo';
-  static const String _keyPinEnabled = 'pin_lock_enabled';
 
   @override
   void initState() {
@@ -62,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _emailCtrl.text = prefs.getString(_keyEmail) ?? 'agusrisky@smartmoney.id';
       _phoneCtrl.text = prefs.getString(_keyPhone) ?? '081234567890';
       _photoPath = prefs.getString(_keyPhoto);
-      _isPinEnabled = prefs.getBool(_keyPinEnabled) ?? false;
+      _isPinEnabled = prefs.getString(PinLockScreen.prefKey) != null;
       _isLoading = false;
     });
   }
@@ -96,7 +97,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _togglePinLock(bool value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyPinEnabled, value);
+    if (value) {
+      final pin = await _askNewPin();
+      if (pin == null) return;
+      await prefs.setString(PinLockScreen.prefKey, pin);
+    } else {
+      await prefs.remove(PinLockScreen.prefKey);
+    }
+    if (!mounted) return;
     setState(() => _isPinEnabled = value);
 
     if (mounted) {
@@ -107,6 +115,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
     }
+  }
+
+  Future<String?> _askNewPin() {
+    final formKey = GlobalKey<FormState>();
+    String pin = '';
+
+    Widget pinField(String label, {required FormFieldValidator<String> validator, ValueChanged<String>? onChanged}) {
+      return TextFormField(
+        decoration: InputDecoration(labelText: label),
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        maxLength: 4,
+        obscureText: true,
+        onChanged: onChanged,
+        validator: validator,
+      );
+    }
+
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Buat PIN'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              pinField(
+                'PIN baru',
+                onChanged: (v) => pin = v,
+                validator: (v) => v?.length == 4 ? null : 'PIN harus 4 angka',
+              ),
+              pinField('Ulangi PIN', validator: (v) => v == pin ? null : 'PIN tidak sama'),
+              const Text('PIN yang lupa tidak bisa dipulihkan.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(ctx, pin);
+            },
+            child: const Text('Simpan PIN'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _exportDataCsv() async {
