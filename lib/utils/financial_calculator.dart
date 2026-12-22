@@ -6,23 +6,22 @@ class FinancialCalculator {
     required double monthlyExpense,
     required String maritalStatus, // 'single', 'married', 'married_with_children'
   }) {
-    int multiplier = 3;
-    if (maritalStatus == 'single') {
-      multiplier = 6;
-    } else if (maritalStatus == 'married') {
+    int multiplier = 6; // lajang
+    if (maritalStatus == 'married') {
       multiplier = 9;
     } else if (maritalStatus == 'married_with_children') {
       multiplier = 12;
     }
 
-    final minTarget = monthlyExpense * (multiplier == 6 ? 3 : (multiplier == 9 ? 6 : 9));
+    final minMonths = multiplier - 3;
+    final minTarget = monthlyExpense * minMonths;
     final idealTarget = monthlyExpense * multiplier;
 
     return {
       'multiplier': multiplier,
       'minTarget': minTarget,
       'idealTarget': idealTarget,
-      'recommendation': 'Untuk status Anda, disarankan memiliki dana darurat minimal $multiplier bulan pengeluaran.',
+      'recommendation': 'Untuk status Anda, disarankan memiliki dana darurat minimal $minMonths bulan pengeluaran, dan ideal $multiplier bulan.',
     };
   }
 
