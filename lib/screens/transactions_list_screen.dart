@@ -248,6 +248,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'tambah_transaksi', // beda dari tombol di MainScreen, keduanya hidup bersamaan
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
